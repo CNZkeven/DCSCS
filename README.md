@@ -1,4 +1,5 @@
-# 双闭环直流调速系统课程设计  Course Design of Double Closed-Loop DC Speed Control System
+# 双闭环直流调速系统课程设计  
+## Course Design of Double Closed-Loop DC Speed Control System
 
 基于 **V-M（三相全控整流）** 供电的 500 W 直流电动机 **转速—电流双闭环** 调速系统。仓库包含工程设计计算、Simulink 动态仿真、Multisim 电路原理图、仿真结果与完整的 LaTeX 设计报告（脱敏公开版）。
 
