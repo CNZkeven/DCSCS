@@ -1,0 +1,112 @@
+% =====================================================================
+% print_images.tex — 报告中全部原图的单独打印版
+%   * 与 report.tex 完全相同的页面几何(21cm×29.7cm, margin=2.5cm)与字号，
+%     所有图片沿用正文中的宽度/缩放参数，保证"原大小、不压缩"；
+%   * 按 report.pdf 中图片出现顺序排列；
+%   * 不打印图题（只保留图形本身），图与图之间留 1.5 cm 空白便于裁剪；
+%   * 编译：xelatex print_images.tex
+% 顺序：1 原理结构图 2 单闭环结构图 3 动态结构图 4 方案对比
+%       5 给定电路 6 转速检测 7 电流检测 8 整流保护 9 控制电源
+%       10 ASR 11 ACR 12 稳态结构图 13~16 仿真曲线 17 模型总览
+% =====================================================================
+\documentclass[UTF8,a4paper,12pt]{ctexart}
+
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{geometry}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[american]{circuitikz}
+
+\geometry{margin=2.5cm}
+
+% 图题不输出，只保留图形
+\renewcommand{\caption}[2][]{}
+% 非浮动、按顺序排列；前后各留 1.5 cm 空白，相邻图之间即为裁剪留白
+\renewenvironment{figure}[1][]{%
+  \par\addvspace{1.5cm}\centering\ignorespaces
+}{%
+  \par\addvspace{1.5cm}%
+}
+
+\pagestyle{empty}
+
+\begin{document}
+
+% ---------- 1~3 原理结构图、单闭环原理结构图、动态结构图 ----------
+\input{diagrams}
+
+% ---------- 4 单闭环（电流截止）与双闭环起动对比 ----------
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{results/fig_comparison.png}
+\end{figure}
+
+% ---------- 5 转速给定电路 ----------
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{results/ms_given.png}
+\end{figure}
+
+% ---------- 6 转速检测电路 ----------
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{results/ms_speed_detect.png}
+\end{figure}
+
+% ---------- 7 电流检测电路 ----------
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{results/ms_current_detect.png}
+\end{figure}
+
+% ---------- 8~9 三相全控桥整流及保护电路、控制电源 ----------
+\input{circuits}
+
+% ---------- 10~11 ASR、ACR 运放 PI 电路 ----------
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\textwidth]{results/ms_asr.png}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\textwidth]{results/ms_acr.png}
+\end{figure}
+
+% ---------- 12 稳态结构图 ----------
+\input{diagrams_steady}
+
+% ---------- 13 转速响应 ----------
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{results/fig_speed.png}
+\end{figure}
+
+% ---------- 14 电枢电流响应 ----------
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{results/fig_current.png}
+\end{figure}
+
+% ---------- 15 控制电压与整流输出电压 ----------
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{results/fig_voltage.png}
+\end{figure}
+
+% ---------- 16 起动过程放大 ----------
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{results/fig_startup.png}
+\end{figure}
+
+% ---------- 17 Simulink 模型总览（与正文一致：旋转 90° 竖排） ----------
+\begin{figure}[H]
+\centering
+\includegraphics[angle=90,height=0.92\textheight,width=\textwidth,keepaspectratio]{results/fig_overview.png}
+\end{figure}
+
+\end{document}

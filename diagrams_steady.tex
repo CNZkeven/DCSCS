@@ -1,0 +1,54 @@
+% diagrams_steady.tex — 稳态结构图 (TikZ), 由 report.tex 3.6 节 \input
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\small, scale=0.80, transform shape,
+    blk/.style={draw, minimum height=0.9cm, minimum width=1.6cm, align=center, inner sep=2pt},
+    sum/.style={draw, circle, minimum size=0.6cm, inner sep=0pt},
+    arr/.style={-{Stealth[length=2mm]}}
+  ]
+  \node[sum] (s1) at (0,0) {};
+  \node[blk] (asr) at (2.2,0) {ASR\\限幅 $\pm U_{im}$};
+  \node[sum] (s2) at (4.4,0) {};
+  \node[blk] (acr) at (6.6,0) {ACR\\限幅 $\pm U_{cm}$};
+  \node[blk] (ks) at (9.0,0) {$K_s$};
+  \node[sum] (s3) at (10.8,0) {};
+  \node[blk] (r) at (12.4,0) {$1/R$};
+  \node[sum] (s4) at (14.2,0) {};
+  \node[blk] (mech) at (16.2,0) {$\dfrac{R}{C_eT_ms}$};
+  \coordinate (nout) at (18.0,0);
+  \draw[arr] (-1.4,0) -- node[above]{$U_n^*$} (s1);
+  \draw[arr] (s1) -- (asr);
+  \draw[arr] (asr) -- node[above]{$U_i^*$} (s2);
+  \draw[arr] (s2) -- (acr);
+  \draw[arr] (acr) -- node[above]{$U_{ct}$} (ks);
+  \draw[arr] (ks) -- node[above]{$U_{d0}$} (s3);
+  \draw[arr] (s3) -- (r);
+  \draw[arr] (r) -- node[above]{$I_d$} (s4);
+  \draw[arr] (s4) -- (mech);
+  \draw[arr] (mech) -- node[above]{$n$} (nout);
+  \node[font=\scriptsize] at ([shift={(-0.12,0.11)}]s1.center) {$+$};
+  \node[font=\scriptsize] at ([shift={(0.10,-0.13)}]s1.center) {$-$};
+  \node[font=\scriptsize] at ([shift={(-0.12,0.11)}]s2.center) {$+$};
+  \node[font=\scriptsize] at ([shift={(0.10,-0.13)}]s2.center) {$-$};
+  \node[font=\scriptsize] at ([shift={(-0.12,0.11)}]s3.center) {$+$};
+  \node[font=\scriptsize] at ([shift={(0.10,-0.13)}]s3.center) {$-$};
+  \node[font=\scriptsize] at ([shift={(-0.12,0.11)}]s4.center) {$+$};
+  \node[font=\scriptsize] at ([shift={(0.10,-0.13)}]s4.center) {$-$};
+  \node[blk, minimum width=0.7cm, minimum height=0.5cm] (bet) at (12.4,-1.6) {$\beta$};
+  \node[blk, minimum width=0.7cm, minimum height=0.5cm] (alp) at (6.6,-2.8) {$\alpha$};
+  \node[blk, minimum width=0.7cm, minimum height=0.5cm] (ce) at (12.4,1.6) {$C_e$};
+  \draw[arr] (13.3,0) -- (13.3,-1.6) -- (bet.east);
+  \draw[arr] (bet.west) -- node[above]{$U_i$} (4.4,-1.6) -- (s2.south);
+  \draw[arr] (17.4,0) -- (17.4,-2.8) -- (alp.east);
+  \draw[arr] (alp.west) -- node[above]{$U_n$} (0,-2.8) -- (s1.south);
+  \draw[arr] (17.4,0) -- (17.4,1.6) -- (ce.east);
+  \draw[arr] (ce.west) -- node[above]{$E$} (10.8,1.6) -- (s3.north);
+  \node (idl) at (14.2,-1.2) {$I_{dL}$};
+  \draw[arr] (idl) -- (s4);
+  \fill (13.3,0) circle (1.1pt);
+  \fill (17.4,0) circle (1.1pt);
+\end{tikzpicture}
+\caption{双闭环系统稳态结构图（稳态下电磁惯性、整流滞后与反馈滤波视为 1，积分环节保留；$K_s$ 为整流装置放大系数，$\alpha$、$\beta$ 为转速/电流反馈系数，限幅符号约束 ASR/ACR 输出）}
+\label{fig:steady}
+\end{figure}

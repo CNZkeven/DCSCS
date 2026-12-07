@@ -1,0 +1,211 @@
+% circuits.tex — 矢量电路图 (circuitikz)，由 report.tex 以 \input{circuits} 引入
+% 依赖：\usepackage[american]{circuitikz}（含 tikz、calc 库）
+% 图 1：三相全控桥整流及晶闸管保护电路（fig:rectifier）
+% 图 2：控制电源电路 ±15 V（fig:power）
+
+% =====================================================================
+% 图 1  三相全控桥整流及晶闸管保护电路
+% =====================================================================
+\begin{figure}[H]
+\centering
+\small
+\begin{circuitikz}[scale=0.85, transform shape]
+  \ctikzset{thyristor style=compact}
+  % ---- 三相正弦电源、快速熔断器 ----
+  \draw (-7.2,5) to[sV, l=$u_a$] (-6.0,5) to[fuse, l=$FU_1$] (-5.3,5);
+  \draw (-7.2,3) to[sV, l=$u_b$] (-6.0,3) to[fuse, l=$FU_2$] (-5.3,3);
+  \draw (-7.2,1) to[sV, l=$u_c$] (-6.0,1) to[fuse, l=$FU_3$] (-5.3,1);
+
+  % ---- 三相进线 ----
+  \draw (-5.3,5) -- (0,5);
+  \draw (-5.3,3) -- (2.6,3);
+  \draw (-5.3,1) -- (5.2,1);
+
+  % ---- 交流侧压敏电阻过压保护（每相对地）----
+  \draw (-4.8,5) to[varistor] (-4.8,3.8) node[ground]{};
+  \draw (-4.8,3) to[varistor] (-4.8,1.8) node[ground]{};
+  \draw (-4.8,1) to[varistor] (-4.8,-0.2) node[ground]{};
+  \node[right,font=\scriptsize] at (-4.08,4.4) {$RV_1$};
+  \node[right,font=\scriptsize] at (-4.08,2.4) {$RV_2$};
+  \node[right,font=\scriptsize] at (-4.08,0.4) {$RV_3$};
+
+  % ---- 三相全控桥：共阴组 VT1/VT3/VT5（上），共阳组 VT4/VT6/VT2（下）----
+  % a 相桥臂
+  \draw (0,5) -- (0,5.6) to[thyristor] (0,7.2);
+  \draw (0,-1.2) to[thyristor] (0,0.4) -- (0,5);
+  % b 相桥臂
+  \draw (2.6,3) -- (2.6,5.6) to[thyristor] (2.6,7.2);
+  \draw (2.6,-1.2) to[thyristor] (2.6,0.4) -- (2.6,3);
+  % c 相桥臂
+  \draw (5.2,1) -- (5.2,5.6) to[thyristor] (5.2,7.2);
+  \draw (5.2,-1.2) to[thyristor] (5.2,0.4) -- (5.2,1);
+
+  % ---- 每只晶闸管并联 RC 阻容吸收 (R=20Ω, C=0.1μF) ----
+  % a 相上桥臂
+  \draw (0,5.6) -- (0.7,5.6);
+  \draw (0,7.2) -- (0.7,7.2);
+  \draw (0.7,5.6) to[R] (0.7,6.8) to[C] (0.7,7.2);
+  % b 相上桥臂
+  \draw (2.6,5.6) -- (3.3,5.6);
+  \draw (2.6,7.2) -- (3.3,7.2);
+  \draw (3.3,5.6) to[R] (3.3,6.8) to[C] (3.3,7.2);
+  % c 相上桥臂
+  \draw (5.2,5.6) -- (5.9,5.6);
+  \draw (5.2,7.2) -- (5.9,7.2);
+  \draw (5.9,5.6) to[R] (5.9,6.8) to[C] (5.9,7.2);
+  % a 相下桥臂
+  \draw (0,-1.2) -- (0.7,-1.2);
+  \draw (0,0.4) -- (0.7,0.4);
+  \draw (0.7,-1.2) to[R] (0.7,0.0) to[C] (0.7,0.4);
+  % b 相下桥臂
+  \draw (2.6,-1.2) -- (3.3,-1.2);
+  \draw (2.6,0.4) -- (3.3,0.4);
+  \draw (3.3,-1.2) to[R] (3.3,0.0) to[C] (3.3,0.4);
+  % c 相下桥臂
+  \draw (5.2,-1.2) -- (5.9,-1.2);
+  \draw (5.2,0.4) -- (5.9,0.4);
+  \draw (5.9,-1.2) to[R] (5.9,0.0) to[C] (5.9,0.4);
+
+  % ---- 直流母线 ----
+  \draw (0,7.2) -- (6.6,7.2);
+  \draw (0,-1.2) -- (8.9,-1.2);
+
+  % ---- 平波电抗器与负载 (R=5.9Ω + 反电动势 E) ----
+  \draw (6.6,7.2) to[L, l={$L=100\,\mathrm{mH}$}] (8.0,7.2)
+        -- (8.9,7.2) -- (8.9,6.8)
+        to[R, l={$R=5.9\,\Omega$}] (8.9,5.4)
+        -- (8.9,4.8)
+        to[battery1, l=$E$] (8.9,3.4)
+        -- (8.9,-1.2);
+
+  % ---- 晶闸管编号与六路触发脉冲 GT1~GT6 ----
+  \node[left,font=\scriptsize] at (-0.6,6.4)  {VT1};
+  \node[left,font=\scriptsize] at (-0.62,6.89){GT1};
+  \node[left,font=\scriptsize] at (2.0,6.4)   {VT3};
+  \node[left,font=\scriptsize] at (1.98,6.89) {GT3};
+  \node[left,font=\scriptsize] at (4.6,6.4)   {VT5};
+  \node[left,font=\scriptsize] at (4.58,6.89) {GT5};
+  \node[left,font=\scriptsize] at (-0.6,-0.4) {VT4};
+  \node[left,font=\scriptsize] at (-0.62,0.09){GT4};
+  \node[left,font=\scriptsize] at (2.0,-0.4)  {VT6};
+  \node[left,font=\scriptsize] at (1.98,0.09) {GT6};
+  \node[left,font=\scriptsize] at (4.6,-0.4)  {VT2};
+  \node[left,font=\scriptsize] at (4.58,0.09) {GT2};
+
+  % ---- 说明框 ----
+  \node[draw, rounded corners, fill=white, inner sep=2pt,
+        font=\scriptsize, align=left] at (-4.9,6.55)
+        {每只晶闸管并 RC 吸收：\\$R=20\,\Omega$,\ $C=0.1\,\mu\mathrm{F}$\\GT1$\sim$GT6：六路触发脉冲};
+
+  % ---- 直流电压、电流标注 ----
+  \draw[<->] (8.35,7.2) -- (8.35,-1.2)
+        node[midway,left,font=\scriptsize] {$U_{d0}$};
+  \draw[->] (6.0,7.45) -- (6.45,7.45)
+        node[midway,above,font=\scriptsize] {$I_d$};
+
+  % ---- 节点圆点 ----
+  \foreach \x/\y in {-4.8/5, -4.8/3, -4.8/1,
+                    0/5, 2.6/3, 5.2/1,
+                    2.6/7.2, 5.2/7.2,
+                    0.7/7.2, 3.3/7.2, 5.9/7.2,
+                    2.6/-1.2, 5.2/-1.2,
+                    0.7/-1.2, 3.3/-1.2, 5.9/-1.2,
+                    0/5.6, 2.6/5.6, 5.2/5.6,
+                    0/0.4, 2.6/0.4, 5.2/0.4}
+    \fill (\x,\y) circle (1.2pt);
+\end{circuitikz}
+\caption{三相全控桥整流及晶闸管保护电路。VT1$\sim$VT6 为晶闸管（共阴组 VT1/VT3/VT5、共阳组
+VT4/VT6/VT2），每只晶闸管并联 RC 阻容吸收（$R=20\,\Omega$，$C=0.1\,\mu\mathrm{F}$）抑制过电压与
+$du/dt$；交流侧每相串快速熔断器 $FU_1\sim FU_3$，并经压敏电阻 $RV_1\sim RV_3$ 作过压保护；直流侧
+串平波电抗器 $L=100\,\mathrm{mH}$ 抑制电流脉动与 $di/dt$，负载为 $R=5.9\,\Omega$ 与反电动势 $E$
+串联；$U_{d0}$、$I_d$ 为直流侧电压、电流，GT1$\sim$GT6 为六路触发脉冲输入端。}
+\label{fig:rectifier}
+\end{figure}
+
+% =====================================================================
+% 图 2  控制电源电路（220 V/50 Hz → ±15 V）
+% =====================================================================
+\begin{figure}[H]
+\centering
+\small
+\begin{circuitikz}[scale=0.9, transform shape]
+  % ---- 变压器及 220 V/50 Hz 电源 ----
+  \node[transformer core] (T) at (4.4,0) {};
+  \draw (2.6,-1.05) to[sV] (2.6,1.05);
+  \node[left,font=\scriptsize,align=right] at (2.35,0) {220\,V\\50\,Hz};
+  \draw (2.6,1.05) -- (T.A1);
+  \draw (2.6,-1.05) -- (T.A2);
+  \node[above,font=\scriptsize,align=center] at (4.4,1.55)
+        {$T$: 220\,V/2$\times$15\,V};
+
+  % ---- 二次侧中心抽头（0 V）----
+  \draw ($(T.inner dot B1)!0.5!(T.inner dot B2)$) -- (5.8,0) node[ground]{};
+  \node[above left,font=\scriptsize] at (5.8,0) {0\,V};
+
+  % ---- 整流桥（4 只二极管）----
+  \coordinate (P) at (8.0,1.5);
+  \coordinate (N) at (8.0,-1.5);
+  \coordinate (L) at (6.9,0);
+  \coordinate (R) at (9.1,0);
+  \draw (T.B1) -- ++(0.7,0) |- (L);
+  \draw (T.B2) -- ++(0,-1.15) -- (9.1,-2.2) -- (R);
+  \draw (L) to[D] (P);
+  \draw (N) to[D] (L);
+  \draw (R) to[D] (P);
+  \draw (N) to[D] (R);
+  \node[font=\scriptsize] at (7.12,1.02)  {$D_1$};
+  \node[font=\scriptsize] at (7.12,-1.02) {$D_2$};
+  \node[font=\scriptsize] at (8.88,1.02)  {$D_3$};
+  \node[font=\scriptsize] at (8.88,-1.02) {$D_4$};
+
+  % ---- 三端稳压器 7815/7915 ----
+  \node[draw, minimum width=1.3cm, minimum height=0.9cm, font=\small]
+        (U1) at (12.65,1.5) {7815};
+  \node[draw, minimum width=1.3cm, minimum height=0.9cm, font=\small]
+        (U2) at (12.65,-1.5) {7915};
+
+  % ---- 直流侧滤波与输出 ----
+  \draw (P) -- (U1.west);
+  \draw (N) -- (U2.west);
+  \draw (10.3,0) -- (13.8,0);
+  \node[ground] at (10.3,0) {};
+  \node[above,font=\scriptsize] at (10.3,0.08) {0\,V};
+
+  \draw (10.6,1.5) to[polar capacitor, l_=$1000\,\mu\mathrm{F}$] (10.6,0);
+  \draw (11.3,0) to[polar capacitor, l=$1000\,\mu\mathrm{F}$] (11.3,-1.5);
+
+  \draw (U1.south) -- (12.65,0);
+  \draw (U2.north) -- (12.65,0);
+
+  \draw (U1.east) -- (14.5,1.5);
+  \draw (U2.east) -- (14.5,-1.5);
+  \draw (13.8,1.5) to[C, l=$0.1\,\mu\mathrm{F}$] (13.8,0);
+  \draw (13.8,0) to[C, l=$0.1\,\mu\mathrm{F}$] (13.8,-1.5);
+  \node[right,font=\small] at (14.55,1.5)  {$+15\,\mathrm{V}$};
+  \node[right,font=\small] at (14.55,-1.5) {$-15\,\mathrm{V}$};
+
+  % ---- 引脚标注 ----
+  \node[above left,font=\tiny]  at (U1.west) {IN};
+  \node[above right,font=\tiny] at (U1.east) {OUT};
+  \node[right,font=\tiny] at (12.72,0.55)  {GND};
+  \node[above left,font=\tiny]  at (U2.west) {IN};
+  \node[above right,font=\tiny] at (U2.east) {OUT};
+  \node[right,font=\tiny] at (12.72,-0.55) {GND};
+
+  % ---- 用途说明 ----
+  \node[font=\scriptsize,align=center] at (12.6,-2.7)
+        {$\pm15$\,V 供 ASR/ACR 运放\\及给定、检测电路};
+
+  % ---- 节点圆点 ----
+  \foreach \x/\y in {8.0/1.5, 8.0/-1.5, 6.9/0, 9.1/0,
+                     10.6/1.5, 10.6/0, 11.3/0, 11.3/-1.5,
+                     12.65/0, 13.8/1.5, 13.8/0, 13.8/-1.5,
+                     14.5/1.5, 14.5/-1.5}
+    \fill (\x,\y) circle (1.2pt);
+\end{circuitikz}
+\caption{控制电源电路。220\,V/50\,Hz 经变压器（220\,V/2$\times$15\,V，二次侧中心抽头接 0\,V）降压，
+由四只二极管 $D_1\sim D_4$ 组成桥式整流，经 $1000\,\mu\mathrm{F}$ 电容滤波后分别送入三端稳压器
+7815、7915（框符号，IN/GND/OUT 为引脚），输出 $+15\,\mathrm{V}$、$-15\,\mathrm{V}$，输出端各以
+$0.1\,\mu\mathrm{F}$ 电容去耦，供 ASR/ACR 运放及给定、检测电路使用。}
+\label{fig:power}
+\end{figure}

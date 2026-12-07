@@ -1,0 +1,22 @@
+# LaTeX 中间文件
+*.aux
+*.log
+*.toc
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# MATLAB / Simulink 缓存与运行数据
+slprj/
+*.slxc
+*.mat
+*.asv
+
+# Multisim 导出中间文件
+*.ms14.xml
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini

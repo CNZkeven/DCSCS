@@ -1,0 +1,556 @@
+\documentclass[UTF8,a4paper,12pt]{ctexart}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{geometry}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[american]{circuitikz}
+
+\geometry{margin=2.5cm}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.2}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.25em}
+\setlist{nosep,leftmargin=2em}
+
+\renewcommand{\thefigure}{\thesection-\arabic{figure}}
+\renewcommand{\thetable}{\thesection-\arabic{table}}
+\renewcommand{\theequation}{\thesection-\arabic{equation}}
+
+\begin{document}
+
+% ======================================================================
+% 封面
+% ======================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+
+\vspace*{2.2cm}
+{\zihao{1}\heiti ××大学}\par
+\vspace{0.35cm}
+{\large ×× University}\par
+
+\vspace{1.6cm}
+{\zihao{3} 自动化学院 \quad 自动化专业}\par
+
+\vspace{2.2cm}
+{\zihao{2}\heiti 运动控制系统课程设计}\par
+\vspace{0.5cm}
+{\zihao{2}\heiti 双闭环直流调速系统仿真介绍}\par
+
+\vspace{2.2cm}
+{\zihao{4} 课程设计小组}\par
+
+\vfill
+{\zihao{4} 2026 年 11 月}\par
+\vspace{0.6cm}
+{\zihao{5}（公开版：个人信息已脱敏）}\par
+\vspace{0.6cm}
+\end{titlepage}
+
+\setcounter{page}{1}
+\pagestyle{plain}
+\begingroup\setlength{\parskip}{0pt}\small\tableofcontents\endgroup
+\clearpage
+
+% ======================================================================
+\section{绪论}
+% ======================================================================
+
+直流调速经历了旋转变流机组、静止汞弧/晶闸管整流（V-M）、PWM 直流斩波和全数字控制四个阶段。早期 Ward-Leonard 机组能量两次转换，效率低、维护量大；晶闸管问世后，三相可控整流直接供电的 V-M 系统因容量大、成本低、响应快，长期占据中大功率调速的主流。70 年代串级控制理论成熟，转速外环与电流内环分工明确；80 年代以后微处理器普及，调速装置向数字化、模块化发展\cite{ref10,ref12}。
+
+工业应用集中在宽调速、大起动转矩和快速抗扰的场合：轧机主传动频繁咬钢与加减速，龙门刨床要求往复平稳，卷绕与造纸要求张力恒定，机床进给和起重运输要求低速大转矩。双闭环系统以电流内环保证起动恒流和抗电网扰动、以转速外环的 PI 积分保证无静差，限幅环节同时构成过流保护，因而成为上述传动的经典方案。随着数字 PI、参数自整定和负载观测前馈的应用，直流调速正走向数字化、智能化，并在精密伺服领域与交流调速互补\cite{ref4}。
+
+本设计按任务书完成一台 500~W 直流电动机的 V-M 双闭环调速系统，内容包括方案比较与论证、主电路及保护选型、调节器工程设计、运放电路参数计算、Multisim 电路制图和 Simulink 仿真验证。
+
+% ======================================================================
+\section{总体方案设计}
+% ======================================================================
+
+\subsection{方案比较}
+
+备选方案为带电流截止负反馈的转速单闭环系统（图~\ref{fig:single_principle}）：仅转速反馈经 ASR 控制整流电压，电流超过截止值 $I_{dcr}=1.5I_N=3.75$~A 时才把电流负反馈引入 ASR 输入端。其局限在于：转速与电流两信号共用一个调节器、相互牵制；截止环节是强非线性开关，恒流段短且电流脉动大；起动瞬间电流冲击不受控；截止点受温度与器件分散性影响，限流精度低。
+
+\input{diagrams}
+
+图~\ref{fig:comparison} 为两种方案的空载起动仿真对比（同一电机、同一限流值 $I_{dm}=3.75$~A）。单闭环起动电流峰值达 15.54~A（约 $4.1I_{dm}$），随后截止环节反复通断，电流在 4$\sim$16~A 间剧烈脉动；双闭环电流被内环平稳限制在 3.75~A，电流超调仅 3.82\%，1.474~s 平滑起动。单闭环虽约 0.95~s 升速到位，但器件应力大、恒流品质差，综合性能不及双闭环\cite{ref13,ref5,ref11}。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{results/fig_comparison.png}
+\caption{单闭环（电流截止）与双闭环起动过程对比（Simulink 原图）}
+\label{fig:comparison}
+\end{figure}
+
+\subsection{方案论证}
+
+双闭环采用串级结构，按时间尺度分层。起动时转速偏差大，ASR 迅速饱和，输出限幅值 $U_{im}^*=10$~V，系统退化为电流单闭环，以 $I_{dm}=3.75$~A 恒流升速，此阶段电流环主导，兼顾快速性与器件安全。转速接近给定后 ASR 退饱和，转速环起主导作用：PI 积分消除静差，稳态 $n=n_N$、$I_d=I_{dL}$。负载或电网扰动时，电流内环先在毫秒级修正 $U_{ct}$ 抑制电流波动，转速外环再恢复转速，两个动态过程在频带上分离，互不干扰\cite{ref1,ref8,ref9}。
+
+\subsection{方案选择}
+
+选定转速—电流双闭环 V-M 系统：三相全控桥 UR 整流供电，ASR（转速调节器）、ACR（电流调节器）均为带限幅和抗饱和的 PI 调节器，GT 为触发装置，TG 为测速发电机，TA 为电流互感器，$M$ 为直流电动机，$\alpha$、$\beta$ 为转速、电流反馈系数。原理结构见图~\ref{fig:principle}，动态结构见图~\ref{fig:dynamic}。
+
+各环节传递函数为：整流 $K_s/(T_ss+1)=40/(0.0017s+1)$；电枢 $(1/R)/(T_ls+1)=0.16949/(0.017s+1)$；机械 $R/(C_eT_ms)=252.568/s$；电流反馈 $\beta/(T_{oi}s+1)=2.667/(0.002s+1)$；转速反馈 $\alpha/(T_{on}s+1)=0.007143/(0.01s+1)$；反电动势系数 $C_e=0.146$~V$\cdot$min/r。该方案结构清晰、参数整定有成熟方法，且保留了 V-M 系统成本低、控制简单的优点。
+
+\subsection{设计要求}
+
+任务书性能指标、电机铭牌与对象参数、课上统一约定分别见表~\ref{tab:spec}、表~\ref{tab:motor} 和表~\ref{tab:uni}。
+
+\begin{table}[H]
+\centering\small
+\caption{任务书规定的性能指标}
+\label{tab:spec}
+\begin{tabular}{@{}llll@{}}
+\toprule
+指标 & 符号 & 限值 & 说明 \\
+\midrule
+转速超调量 & $\sigma_n$ & $\le10\%$ & 起动阶段，相对 $n_N$ \\
+电流超调量 & $\sigma_i$ & $\le5\%$ & 起动阶段，相对 $I_{dm}$ \\
+动态速降 & $\Delta n$ & $\le10\%$ & 额定负载阶跃下 \\
+过渡过程时间 & $t_s$ & $\le0.5$~s & 扰动恢复/退饱和整定 \\
+静态误差 & $e_{ss}$ & $0$ & PI 调节器保证无静差 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{直流电动机铭牌与对象参数}
+\label{tab:motor}
+\begin{tabular}{@{}llll@{}}
+\toprule
+参数 & 数值 & 参数 & 数值 \\
+\midrule
+额定功率 $P_N$ & 500~W & 电枢总电阻 $R$ & 5.9~$\Omega$ \\
+额定电压 $U_N$ & 220~V & 电枢总电感 $L$ & 100~mH \\
+额定电流 $I_N$ & 2.5~A & 电动势系数 $C_e$ & 0.146~V$\cdot$min/r \\
+额定转速 $n_N$ & 1400~r/min & 机电时间常数 $T_m$ & 0.16~s \\
+飞轮矩 $GD^2$ & 2.37~N$\cdot$m$^2$ & 电磁时间常数 $T_l$ & 0.017~s \\
+整流放大系数 $K_s$ & 40 & 整流平均延迟 $T_s$ & 0.0017~s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{课上统一约定的设计参数}
+\label{tab:uni}
+\begin{tabular}{@{}lll@{}}
+\toprule
+参数 & 取值 & 说明 \\
+\midrule
+$U_{nm}^*,\ U_{im}^*,\ U_{cm}$ & 10~V & 给定与输出限幅 \\
+$n_{\max}$ & $n_N$ & 最高运行转速 \\
+$\lambda$ & 1.5 & $I_{dm}=\lambda I_N=3.75$~A \\
+$R_0$ & 40~k$\Omega$ & 调节器输入电阻 \\
+$K_IT_{\Sigma i}$ & 0.5 & 典型 I 型，$\sigma_i\approx4.3\%$ \\
+$h$ & 5 & 转速环中频宽 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ======================================================================
+\section{单元模块设计}
+% ======================================================================
+
+\subsection{转速给定电路设计}
+
+给定电路如图~\ref{fig:ms_given} 所示。+15~V 经 $R_1=5$~k$\Omega$ 限流后由 10~k$\Omega$ 电位器分压，滑臂电压 0$\sim$10~V 送入 OPAMP5 电压跟随器，输出 $U_n^*$。跟随器输入阻抗高、输出阻抗低，避免后级调节器输入电阻影响分压比。给定电压与转速满量程对应：0$\sim$10~V 对应 0$\sim$1400~r/min，即 1~V 对应 140~r/min。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{results/ms_given.png}
+\caption{转速给定电路（分压 + 电压跟随，Multisim 原图）}
+\label{fig:ms_given}
+\end{figure}
+
+\subsection{转速检测电路设计}
+
+测速发电机 TG 与电动机同轴，输出交流电压经全桥整流、$C_{on}=0.25~\mu$F 与 $R_0=40$~k$\Omega$ 滤波（图~\ref{fig:ms_speed}），再分压得到 $U_n=\alpha n$。滤波时间常数与反馈系数为
+\begin{equation}
+T_{on}=R_0C_{on}=40\times10^3\times0.25\times10^{-6}=0.01~\mathrm{s},\qquad
+\alpha=\frac{U_{nm}}{n_N}=\frac{10}{1400}=0.007143~\mathrm{V\cdot min/r}.
+\label{eq:alpha}
+\end{equation}
+滤波可抑制换相脉动与测量噪声，时间常数在转速环设计中作为小时间常数计入。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{results/ms_speed_detect.png}
+\caption{转速检测电路（TG 等效源、全桥整流、RC 滤波与分压，Multisim 原图）}
+\label{fig:ms_speed}
+\end{figure}
+
+\subsection{电流检测电路设计}
+
+电流互感器 TA 取自电枢回路，二次电流经全桥整流、$C_{oi}=0.05~\mu$F 与 $R_0=40$~k$\Omega$ 滤波后分压得到 $U_i=\beta I_d$（图~\ref{fig:ms_current}）。滤波时间常数与反馈系数为
+\begin{equation}
+T_{oi}=R_0C_{oi}=40\times10^3\times0.05\times10^{-6}=0.002~\mathrm{s},\qquad
+\beta=\frac{U_{im}}{I_{dm}}=\frac{10}{3.75}=2.667~\mathrm{V/A}.
+\label{eq:beta}
+\end{equation}
+检测环节要求线性度好、温漂小、响应快，并保证主电路与控制电路电气隔离。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{results/ms_current_detect.png}
+\caption{电流检测电路（TA 等效源、全桥整流、RC 滤波与分压，Multisim 原图）}
+\label{fig:ms_current}
+\end{figure}
+
+\subsection{整流及晶闸管保护电路设计}
+
+主电路为三相全控桥，六只晶闸管 VT1$\sim$VT6 按共阴组（VT1、VT3、VT5）和共阳组（VT4、VT6、VT2）连接，直流侧串平波电抗器 $L=100$~mH 后接电动机电枢，保护配置见图~\ref{fig:rectifier}。
+
+\input{circuits}
+
+\subsubsection{过电压保护和 $du/dt$ 限制}
+
+每只晶闸管并联 RC 阻容吸收，取 $C=0.1~\mu$F、$R=20~\Omega$。换相时阳极电流突变，电容吸收过电压并限制电压上升率：
+\begin{equation}
+\frac{du}{dt}\approx\frac{I_T}{C}=\frac{2.165}{0.1\times10^{-6}}
+=2.17\times10^7~\mathrm{V/s}=21.7~\mathrm{V/\mu s},
+\end{equation}
+低于晶闸管允许的 50$\sim$200~V/$\mu$s，合格。$R$ 限制开通时电容放电电流峰值 $U_{TM}/R=490/20=24.5$~A，时间常数 $\tau=RC=2~\mu$s，远小于工频周期，不影响正常工作。交流侧每相并联压敏电阻 RV（MYG-680V 级）抑制操作过电压；二次侧并联 0.5~$\mu$F 与 100~$\Omega$ 的 RC 吸收合闸和换相浪涌\cite{ref7}。
+
+\subsubsection{过电流保护和 $di/dt$ 限制}
+
+每相串快速熔断器 FU，额定电流
+\begin{equation}
+I_{FU}=(1.5\sim2)I_T=3.2\sim4.3~\mathrm{A},
+\end{equation}
+取 4~A（RS0 系列）。其 $I^2t$ 小于晶闸管允许值，故障时先于器件熔断。直流侧平波电抗器兼作 $di/dt$ 限制：
+\begin{equation}
+\frac{di}{dt}\approx\frac{U_{TM}}{L}=\frac{490}{0.1}=4900~\mathrm{A/s}=0.0049~\mathrm{A/\mu s},
+\end{equation}
+远小于器件允许的 50$\sim$200~A/$\mu$s。由临界连续电感公式 $L_{\min}=0.693U_2/I_{d\min}$，$L=100$~mH 对应
+\begin{equation}
+I_{d\min}=\frac{0.693\times200}{100}=1.386~\mathrm{A}\approx0.37I_{dm},
+\end{equation}
+负载电流低于该值时电流断续、电流环增益变化，列为系统局限。另设过流继电器，动作值 $1.2I_{dm}=4.5$~A，动作后封锁触发脉冲。
+
+\subsubsection{整流电路参数计算}
+
+取 $U_{cm}=10$~V，整流装置最大输出电压
+\begin{equation}
+U_{d0\max}=K_sU_{cm}=40\times10=400~\mathrm{V}.
+\end{equation}
+按 $\alpha_{\min}\approx30^\circ$ 留裕量，变压器二次相电压
+\begin{equation}
+U_2=\frac{U_{d0\max}}{2.34\cos30^\circ}=\frac{400}{2.34\times0.866}=197.4~\mathrm{V}
+\;\Rightarrow\;\text{取 }200~\text{V（相）},
+\end{equation}
+线电压 346~V；实际最小触发角
+\begin{equation}
+\alpha_{\min}=\arccos\frac{400}{2.34\times200}=\arccos0.8547=31.3^\circ.
+\end{equation}
+一次侧接 380~V 线电压，变比约 $380/346\approx1.1$。二次相电流与变压器容量为
+\begin{equation}
+I_2=\sqrt{\frac{2}{3}}I_{dm}=0.8165\times3.75=3.06~\mathrm{A},\qquad
+S_2=3U_2I_2=3\times200\times3.06=1837~\mathrm{VA},
+\end{equation}
+取 2~kVA。
+
+晶闸管承受峰值电压 $U_{TM}=\sqrt{6}U_2=2.449\times200=490$~V，额定电压按 2$\sim$3 倍裕量取
+\begin{equation}
+U_{DRM}=(2\sim3)U_{TM}=980\sim1470~\mathrm{V}\;\Rightarrow\;1200~\mathrm{V}.
+\end{equation}
+导通 $120^\circ$，电流有效值 $I_T=I_{dm}/\sqrt{3}=2.165$~A，额定通态平均电流
+\begin{equation}
+I_{T(AV)}=(1.5\sim2)\frac{I_T}{1.57}=2.07\sim2.76~\mathrm{A}\;\Rightarrow\;5~\mathrm{A}.
+\end{equation}
+选 KP5-12（5~A/1200~V）六只。电压裕量 $1200/490=2.45$，电流裕量 $5/2.165=2.31$，满足工程要求。
+
+\subsection{电源设计}
+
+控制电源如图~\ref{fig:power} 所示。220~V/50~Hz 经 220~V/2$\times$15~V 变压器降压，$D_1\sim D_4$ 桥式整流，1000~$\mu$F 电容滤波，再由 7815、7915 三端稳压器输出 $+15$~V 和 $-15$~V，输出端各接 0.1~$\mu$F 去耦电容。该电源为 ASR、ACR 运放及给定、检测电路供电；稳压器需按负载电流加装散热片。
+
+\subsection{控制电路设计}
+
+\paragraph{（1）运放 PI 电路。}
+ASR、ACR 均采用反相输入 PI 运放电路（图~\ref{fig:ms_asr}、图~\ref{fig:ms_acr}）：输入电阻统一 $R_0=40$~k$\Omega$，反馈网络 $R_f\parallel C_f$，同相端经平衡电阻 $R_2=R_0\parallel R_f$ 接地，输出由二极管钳位到 $\pm10$~V 基准实现硬件限幅。元件按
+\begin{equation}
+R_f=K_pR_0,\qquad C_f=\frac{\tau}{R_f},\qquad R_2=R_0\parallel R_f
+\end{equation}
+计算，结果见表~\ref{tab:rc}。给定与反馈通道各串滤波电阻 $R_5=R_6=40$~k$\Omega$ 并对地接滤波电容 $C_2$、$C_3$（ASR 取 0.25~$\mu$F、ACR 取 0.05~$\mu$F，对应 $T_{on}$、$T_{oi}$），构成含给定滤波与反馈滤波的 PI 调节器。图中反馈支路标注为 $R_3$、$C_1$，平衡电阻为 $R_4$。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\textwidth]{results/ms_asr.png}
+\caption{ASR 单级运放 PI 电路（$R_3=2$~M$\Omega$，$C_1=43$~nF，$R_4=39.2$~k$\Omega$，给定/反馈滤波 $R_5=R_6=40$~k$\Omega$、$C_2=C_3=0.25~\mu$F，输出钳位 $\pm10$~V，Multisim 原图）}
+\label{fig:ms_asr}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\textwidth]{results/ms_acr.png}
+\caption{ACR 单级运放 PI 电路（$R_3=5.08$~k$\Omega$，$C_1=3.34~\mu$F，$R_4=4.52$~k$\Omega$，给定/反馈滤波 $R_5=R_6=40$~k$\Omega$、$C_2=C_3=0.05~\mu$F，输出钳位 $\pm10$~V，Multisim 原图）}
+\label{fig:ms_acr}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{调节器运放电路元件计算（$R_0=40$~k$\Omega$）}
+\label{tab:rc}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+调节器 & $R_f=K_pR_0$ & $C_f=\tau/R_f$ & $R_2=R_0\parallel R_f$ & 给定/反馈滤波 \\
+\midrule
+ACR & 5082.8~$\Omega$（取 5.1~k$\Omega$） & 3.3446~$\mu$F（取 3.3~$\mu$F） & 4520~$\Omega$ & $R_5=R_6=40$~k$\Omega$，$C_2=C_3=0.05~\mu$F \\
+ASR & 2.0388~M$\Omega$（取 2~M$\Omega$） & 42.67~nF（取 43~nF） & 39.23~k$\Omega$ & $R_5=R_6=40$~k$\Omega$，$C_2=C_3=0.25~\mu$F \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{（2）稳态分析。}
+选 PI 而非 P：比例只能减小静差、不能消除，积分使稳态偏差必为零。PI 有两种工作状态：不饱和（线性调节）时输入偏差稳态值为零、实现无静差；饱和时输出恒为最大限幅值、与输入信号不再有关。PI 调节器稳态时输入为零，故
+\begin{equation}
+U_n^*=U_n=\alpha n\;\Rightarrow\;n=\frac{U_n^*}{\alpha},\qquad
+U_i^*=U_i=\beta I_d\;\Rightarrow\;I_d=\frac{U_i^*}{\beta}.
+\end{equation}
+在电流未达限幅的范围内，转速只由给定决定，负载变化仅改变 $I_d$，不产生转速降落，静特性为水平硬特性，静态误差 $e_{ss}=0$。当 $I_d$ 达到 $I_{dm}$ 时 ASR 饱和，系统转入电流环调节，静特性垂直下垂，实现限流。这就是双闭环“稳态无静差、限流有下垂”的静特性。稳态结构图见图~\ref{fig:steady}：$K_s$ 为整流装置放大系数，$\alpha$、$\beta$ 为转速/电流反馈系数，方框中的限幅符号表示 ASR/ACR 输出被约束在 $\pm U_{im}$、$\pm U_{cm}$（ASR 限幅决定 ACR 的最大给定、从而限制电枢最大电流；ACR 限幅决定最大控制电压 $U_c$）。
+
+\input{diagrams_steady}
+
+\paragraph{（3）动态分析与起动过程。}
+由各环节传递函数可得动态结构（图~\ref{fig:dynamic}），其方程为
+\begin{align}
+U_n&=\frac{\alpha n}{T_{on}s+1}, & U_i&=\frac{\beta I_d}{T_{oi}s+1},\\
+U_i^*&=K_{p,n}\Big(1+\frac{1}{\tau_ns}\Big)(U_n^*-U_n), & |U_i^*|&\le U_{im},\\
+U_{ct}&=K_{p,i}\Big(1+\frac{1}{\tau_is}\Big)(U_i^*-U_i), & |U_{ct}|&\le U_{cm},\\
+U_{d0}&=\frac{K_s}{T_ss+1}U_{ct}, & I_d&=\frac{U_{d0}-C_en}{R(T_ls+1)},\\
+n&=\frac{R}{C_eT_ms}(I_d-I_{dL}). & &
+\end{align}
+起动过程分三段：
+\begin{enumerate}
+  \item 电流上升段：ASR 饱和，$U_i^*=U_{im}$，ACR 把 $I_d$ 快速拉到 $I_{dm}$，电流环闭环时间常数约 $2T_{\Sigma i}=0.0074$~s，伴随约 4.3\% 的超调。
+  \item 恒流升速段：$I_d=I_{dm}$，转速按
+  \begin{equation}
+  \frac{dn}{dt}=\frac{R}{C_eT_m}(I_{dm}-I_{dL})
+  \end{equation}
+  近似线性上升。空载时 $dn/dt=5.9\times3.75/(0.146\times0.16)=947$~r/min/s，升到 1400~r/min 需约 1.48~s。
+  \item 退饱和整定段：转速接近给定后 ASR 退饱和，$U_i^*$ 下降，$I_d$ 由限流值降到负载电流，转速在 PI 作用下进入稳态；抗饱和措施使退饱和超调很小。
+\end{enumerate}
+
+\paragraph{（4）ACR 设计与校验。}
+ACR 的核心作用是跟随性：使电枢电流快速跟随外环给定 $U_i^*$，其次才是抗扰与自我保护。结构图简化三步：(1) 忽略反电动势 $E$ 的动态影响（其变化远慢于电流）；(2) 把反馈滤波移入环内、将非单位反馈等效为单位负反馈；(3) 将 $T_s$ 与 $T_{oi}$ 两个小惯性合并为 $T_{\Sigma i}=T_s+T_{oi}=0.0017+0.002=0.0037$~s。取 $\tau_i=T_l=0.017$~s，用 PI 零点对消电枢电磁极点。电流环开环传递函数近似为
+\begin{equation}
+W_{oi}(s)\approx\frac{K}{s(T_{\Sigma i}s+1)},\qquad
+K=\frac{K_{p,i}K_s\beta}{\tau_iR}.
+\end{equation}
+按典型 I 型系统取 $KT_{\Sigma i}=0.5$，则
+\begin{equation}
+K_{p,i}=\frac{0.5\,\tau_iR}{T_{\Sigma i}K_s\beta}
+=\frac{0.5\times0.017\times5.9}{0.0037\times40\times2.667}=0.1271,
+\qquad
+K_{i,i}=\frac{K_{p,i}}{\tau_i}=7.475~\mathrm{s^{-1}}.
+\end{equation}
+校验：$K=0.1271\times40\times2.667/(0.017\times5.9)=135.1$~s$^{-1}$，$KT_{\Sigma i}=0.500$；此时 $\xi=0.707$，$\sigma_i\approx4.3\%\le5\%$，相角裕度 $\gamma=90^\circ-\arctan0.5=63.4^\circ$。电流环闭环近似为
+\begin{equation}
+\frac{I_d(s)}{U_i^*(s)}\approx\frac{1/\beta}{2T_{\Sigma i}s+1}=\frac{0.375}{0.0074s+1},
+\end{equation}
+供转速环设计使用。ACR 输出限幅 $\pm U_{cm}=\pm10$~V。
+
+近似条件逐一校验（$\omega_{ci}=K=135.1$~s$^{-1}$）：(1) 忽略反电动势条件 $\omega_{ci}\ge3/\sqrt{T_mT_l}=57.5$~s$^{-1}$，满足；(2) 等效单位负反馈条件 $\omega_{ci}\le1/(3T_{oi})=166.7$~s$^{-1}$，满足；(3) 小惯性合并条件 $\omega_{ci}\le1/(3\sqrt{T_sT_{oi}})=180.8$~s$^{-1}$，满足。三个近似均成立，故上述简化与典型 I 型校正有效；校正理由为电流环要求快速跟随、对象本身不含积分环节，典型 I 型即可保证电流无静差且超调小。
+
+\paragraph{（5）ASR 设计与校验。}
+ASR 是主导调节器，核心作用是抗扰性与保持转速稳定。将已设计好的电流环等效为闭环一阶惯性 $\frac{1/\beta}{2T_{\Sigma i}s+1}$，再与转速滤波时间常数合并：
+\begin{equation}
+T_{\Sigma n}=2T_{\Sigma i}+T_{on}=2\times0.0037+0.01=0.0174~\mathrm{s}.
+\end{equation}
+取中频宽 $h=5$，则 $\tau_n=hT_{\Sigma n}=0.087$~s，转速环开环增益
+\begin{equation}
+K_N=\frac{h+1}{2h^2T_{\Sigma n}^2}=\frac{6}{2\times25\times0.0174^2}=396.35~\mathrm{s^{-2}}.
+\end{equation}
+由 $K_N=K_{p,n}\alpha R/(\tau_n\beta C_eT_m)$ 反求得
+\begin{align}
+K_{p,n}&=\frac{K_N\tau_n\beta C_eT_m}{\alpha R}
+=\frac{396.35\times0.087\times2.667\times0.146\times0.16}{0.007143\times5.9}=50.97,\\
+K_{i,n}&=\frac{K_{p,n}}{\tau_n}=585.87~\mathrm{s^{-1}}.
+\end{align}
+校验：$\omega_c=(h+1)/(2hT_{\Sigma n})=34.48$~rad/s，
+\begin{equation}
+\gamma=\arctan(\omega_c\tau_n)-\arctan(\omega_cT_{\Sigma n})
+=\arctan3.0-\arctan0.6=71.6^\circ-31.0^\circ=40.6^\circ,
+\end{equation}
+稳定裕度充足。近似条件校验（$\omega_{cn}=34.48$~s$^{-1}$）：(1) 电流环等效一阶惯性条件 $\omega_{cn}\le\frac{1}{3}\sqrt{K_I/T_{\Sigma i}}=63.7$~s$^{-1}$，满足；(2) 转速滤波与小惯性合并条件 $\omega_{cn}\le1/(3\sqrt{2T_{\Sigma i}T_{on}})=38.7$~s$^{-1}$，满足。选典型 II 型的理由：开环在扰动点前后含两个积分环节，可实现负载扰动无静差，且抗扰性能优于典型 I 型。外环截止频率 34.5~s$^{-1}$ 远低于内环 135.1~s$^{-1}$，外环响应慢于内环，从工程角度优先保障系统稳定性。线性典型 II 型 $h=5$ 的名义超调偏大，但起动时 ASR 长期饱和，退饱和后由抗饱和限制积分累积，实际超调远低于线性值；仿真实测 $\sigma_n=0.45\%$。ASR 输出限幅 $\pm U_{im}=\pm10$~V。
+
+\paragraph{（6）限幅与抗饱和的物理意义。}
+ASR 限幅 $\pm U_{im}=\pm10$~V 对应最大电流给定 $I_{dm}=U_{im}/\beta=3.75$~A $=1.5I_N$；ACR 限幅 $\pm U_{cm}=\pm10$~V 对应最大整流电压 $U_{d0\max}=K_sU_{cm}=400$~V。限幅由两部分作用：一是把电枢电流和整流电压约束在电机、晶闸管允许范围内，构成过流、过压保护的第一道防线；二是起动时 ASR 饱和，输出恒为限幅值，自动形成恒流给定，因此限幅不是附加保护，而是恒流起动策略的组成部分。
+
+普通 PI 在输出饱和期间仍继续积分，误差累积导致退饱和后产生大超调。clamping 抗饱和在输出达到限幅值时切断积分输入，积分器停在限幅值；退饱和瞬间从该值起步，不会因历史累积而过冲。图~\ref{fig:ms_asr}、图~\ref{fig:ms_acr} 中的二极管钳位实现硬件限幅，Simulink 中同时启用输出限幅与 clamping 抗饱和，二者物理意义一致\cite{ref1,ref6,ref14,ref2}。
+
+% ======================================================================
+\section{系统调试}
+% ======================================================================
+
+\subsection{线下实验（占位）}
+
+实验室硬件调试尚未开展。待实验室完成后补入：主电路与控制电路接线图；同步定相与六路触发脉冲检查记录；空载起动、额定负载阶跃下的 $n$、$I_d$、$U_n$、$U_i$ 实验数据表；示波器实测曲线；限流值与调节器参数整定记录；实验结论与误差分析。本节先给出软件仿真结果。
+
+\subsection{软件仿真}
+
+\paragraph{（1）模型与工况。}
+按图~\ref{fig:dynamic} 搭建 Simulink 模型 \texttt{DC\_\allowbreak Double\_\allowbreak ClosedLoop.slx}，主要模块见表~\ref{tab:modules}。ASR、ACR 均采用 PID Controller 模块，控制器类型设为 PI，显式启用输出限幅（$\pm10$~V）与 clamping 抗饱和。模型同时含 $T_s=0.0017$~s 的快过程和 $T_m=0.16$~s 的慢过程，属刚性系统，选用隐式变步长求解器 ode23tb，MaxStep $=1\times10^{-3}$~s，RelTol $=1\times10^{-6}$，StopTime $=3.5$~s。工况为 0$\sim$2~s 空载起动（$n^*=10$~V 对应 1400~r/min），$t=2$~s 负载电流由 0 阶跃到 2.5~A（额定负载）。
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Simulink 模型主要模块}
+\label{tab:modules}
+\begin{tabular}{@{}p{0.7cm}p{3.3cm}p{4.8cm}p{5.6cm}@{}}
+\toprule
+编号 & 模块 & 关键参数 & 作用 \\
+\midrule
+1 & nref（Step） & 0$\to$10~V，$t=0$ & 转速给定 \\
+2 & IdL\_step（Step） & 0$\to$2.5~A，$t=2$~s & 负载电流扰动 \\
+3 & ASR（PID，PI） & $K_p=50.97$，$K_i=585.87$，$\pm10$~V，clamping & 转速调节，输出电流给定 \\
+4 & ACR（PID，PI） & $K_p=0.1271$，$K_i=7.475$，$\pm10$~V，clamping & 电流调节，输出控制电压 \\
+5 & Rectifier（Transfer Fcn） & $40/(0.0017s+1)$ & 三相全控桥 \\
+6 & Armature（Transfer Fcn） & $0.16949/(0.017s+1)$ & 电枢回路 \\
+7 & mech\_gain + mech\_int & $252.568$，$1/s$ & 机械惯性环节 \\
+8 & 反馈 Gain/Filter & $\beta=2.667$，$T_{oi}=0.002$~s；$\alpha=0.007143$，$T_{on}=0.01$~s；$C_e=0.146$ & 电流、转速反馈与反电动势 \\
+9 & To Workspace & timeseries & 记录 $n$、$I_d$、$U_{ct}$、$U_{d0}$、$U_i^*$、$I_{dL}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+图~\ref{fig:overview} 为 Simulink 模型总览原图（旋转 90$^\circ$ 竖排，独占一页）。
+
+\paragraph{（2）响应曲线。}
+图~\ref{fig:speed} 为转速响应：0$\sim$1.47~s 近似线性上升，1.47~s 首次进入 $\pm5\%$ 误差带；$t=2$~s 负载阶跃后仅小幅下凹，随即恢复到 1400~r/min。图~\ref{fig:current} 为电枢电流响应：起动段稳定在 3.75~A 的限流值，退饱和后降到空载电流附近，$t=2$~s 后升至 2.5~A 与负载平衡。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{results/fig_speed.png}
+\caption{转速响应（空载起动及 $t=2$~s 额定负载阶跃，原图）}
+\label{fig:speed}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{results/fig_current.png}
+\caption{电枢电流响应（原图）}
+\label{fig:current}
+\end{figure}
+
+图~\ref{fig:voltage} 为控制电压 $U_{ct}$ 与整流输出电压 $U_{d0}$：空载稳态 $U_{d0}\approx204$~V，额定负载稳态约 219~V；$U_{ct}$ 约 5.1$\sim$5.5~V，始终在 $\pm10$~V 限幅内，ACR 未饱和。图~\ref{fig:startup} 为 0$\sim$1.5~s 起动放大图，转速、电流的三阶段清晰可辨。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{results/fig_voltage.png}
+\caption{控制电压 $U_{ct}$ 与整流输出电压 $U_{d0}$（原图）}
+\label{fig:voltage}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{results/fig_startup.png}
+\caption{起动过程放大（0$\sim$1.5~s，原图）}
+\label{fig:startup}
+\end{figure}
+
+\paragraph{（3）性能指标。}
+按仿真数据计算的指标见表~\ref{tab:metrics}，四项动态指标全部满足任务书要求且裕量较大；稳态转速 1400.0~r/min，静态误差 0.000\%。
+
+\begin{table}[H]
+\centering\small
+\caption{仿真性能指标与判定}
+\label{tab:metrics}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+指标 & 符号 & 计算值 & 限值 & 判定 \\
+\midrule
+转速超调量 & $\sigma_n$ & 0.45\% & $\le10\%$ & PASS \\
+电流超调量 & $\sigma_i$ & 3.82\% & $\le5\%$ & PASS \\
+动态速降 & $\Delta n$ & 1.24\% & $\le10\%$ & PASS \\
+过渡过程时间（$\pm0.5\%$ 带） & $t_s$ & 0.107~s & $\le0.5$~s & PASS \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{（4）结果分析。}
+起动分三阶段。电流上升段 ASR 饱和，ACR 把电流拉到 3.75~A，峰值约 $3.75\times(1+0.0382)=3.89$~A，超调 3.82\%，与设计值 4.3\% 接近。恒流升速段升速斜率
+\begin{equation}
+\frac{dn}{dt}=\frac{5.9}{0.146\times0.16}\times3.75=947.1~\mathrm{r/min/s},
+\end{equation}
+升到 1400~r/min 的理论时间 $1400/947.1=1.478$~s，与仿真 1.474~s 吻合；该时间由 $I_{dm}=1.5I_N$ 和 $T_m$ 决定，是限流条件下的最短起动时间，单独报告，不计入扰动恢复指标 $t_s$。退饱和段 ASR 退出饱和，$U_i^*$ 与 $I_d$ 下降，转速进入稳态，超调仅 0.45\%。
+
+$t=2$~s 负载由 0 阶跃到 2.5~A，转速最大速降 1.24\%，最低转速 $n_{\min}=1400\times(1-0.0124)=1382.6$~r/min，远小于 10\% 限值；在 $\pm0.5\%$ 误差带内恢复时间 0.107~s，小于 0.5~s。因 $\Delta n=1.24\%<5\%$，若按 $\pm5\%$ 带判定，转速从未离开该带，$t_s$ 将退化为 0；为反映真实恢复过程，本报告采用更严格的 $\pm0.5\%$ 带并明确其定义。
+
+电压关系自洽：$E=C_en_N=0.146\times1400=204.4$~V。空载时 $I_d\approx0$，$U_{d0}\approx E=204.4$~V；额定负载时 $I_dR=2.5\times5.9=14.75$~V，$U_{d0}=E+I_dR=219.15$~V。对应 $U_{ct}=U_{d0}/K_s$ 分别约 5.11~V 和 5.48~V，与仿真曲线一致，说明主电路参数与模型连接正确\cite{ref3,ref9,ref14,ref10}。
+
+\clearpage
+\begin{figure}[p]
+\centering
+\includegraphics[angle=90, height=0.92\textheight, width=\textwidth, keepaspectratio]{results/fig_overview.png}
+\caption{双闭环直流调速系统 Simulink 模型总览（原图，竖排）}
+\label{fig:overview}
+\end{figure}
+\clearpage
+
+% ======================================================================
+\section{设计总结}
+% ======================================================================
+
+\subsection{工程方法}
+
+采用调节器典型系统工程设计法：先合并小时间常数，再用 PI 零点对消对象的大时间常数极点，把电流环化为典型 I 型、转速环化为典型 II 型；按 $KT_{\Sigma i}=0.5$ 和 $h=5$ 整定参数；先内环后外环，逐环校验超调与稳定裕度；限幅和抗饱和作为非线性校正，与线性设计配合使用。
+
+\subsection{选型与设计清单}
+
+\begin{itemize}
+  \item 主电路：三相全控桥，KP5-12 晶闸管 6 只（5~A/1200~V）；整流变压器 2~kVA，$U_2=200$~V；平波电抗器 100~mH。
+  \item 保护：晶闸管 RC 吸收 0.1~$\mu$F/20~$\Omega$；快速熔断器 4~A；压敏电阻与交流侧 RC 吸收；过流继电器 4.5~A 封锁脉冲。
+  \item 检测与给定：TG 整流滤波，$\alpha=0.007143$~V$\cdot$min/r，$T_{on}=0.01$~s；TA 整流滤波，$\beta=2.667$~V/A，$T_{oi}=0.002$~s。
+  \item 调节器：ACR 典型 I 型，$K_{p,i}=0.1271$、$K_{i,i}=7.475$~s$^{-1}$；ASR 典型 II 型，$K_{p,n}=50.97$、$K_{i,n}=585.87$~s$^{-1}$；运放电路 $R_0=40$~k$\Omega$，元件值见表~\ref{tab:rc}。
+  \item 控制电源：7815/7915 输出 $\pm15$~V。
+\end{itemize}
+
+\subsection{指标结论与改进方向}
+
+仿真结果 $\sigma_n=0.45\%$、$\sigma_i=3.82\%$、$\Delta n=1.24\%$、$t_s=0.107$~s、$e_{ss}=0$，全部满足任务书指标，参数留有充足裕量。可改进之处：
+\begin{enumerate}
+  \item 转速给定加一阶滤波或斜坡函数，削弱起动瞬间的给定冲击，进一步降低电流超调。
+  \item 引入转速微分负反馈，增大阻尼，抑制退饱和超调，缩短整定时间。
+  \item 用 DSP 或单片机实现数字 PI，加入积分分离、变速积分、参数自整定，提高适应性。
+  \item 额定转速以上采用弱磁升速，扩大调速范围，但需增加励磁闭环与功率约束保护。
+  \item 增大平波电抗器电感或设置最小电流约束，改善轻载电流断续时的增益变化；进一步可加负载观测前馈，减小动态速降\cite{ref2}。
+\end{enumerate}
+
+% ======================================================================
+\section{总结与体会}
+% ======================================================================
+
+\subsection{理论理解}
+
+通过本设计，对串级控制有了更具体的认识：双闭环不是两个 PI 的简单串联，电流内环先把电枢回路改造成受控电流源，转速外环才能按典型 II 型整定；起动恒流来自 ASR 饱和，限幅不是附加保护，而是控制策略的组成部分；退饱和超调取决于抗饱和措施，而不只由线性参数决定。稳态无静差、限流下垂、内环抗扰等结论，都能在仿真曲线上找到对应。
+
+\subsection{排错经历}
+
+调试中遇到两个典型问题。其一，Simulink 的 PID Controller 模块默认 \texttt{Limit\allowbreak Output=\allowbreak 'off'}，只填写上下限数值并不会生效，起动电流因此不受限制；将限幅显式打开后，恒流起动才与设计一致。其二，指标脚本最初按 $\pm5\%$ 误差带计算 $t_s$，但动态速降仅 1.24\%，转速从未离开该带，$t_s$ 退化为 0，无法反映恢复过程；改用 $\pm0.5\%$ 带并在报告中写明定义后，指标才有比较意义。这两次排错说明，仿真结果必须回到物理定义和模块文档去核对。
+
+\subsection{团队协作}
+
+小组 5 人按总体方案、主电路与保护、控制电路、仿真验证、报告撰写分工。先共同锁定参数、变量命名和指标定义，再并行开展；接口统一使用约定的变量名和文件路径，合稿时逐项核对数值。过程中曾出现 $\beta=2$ 与 $\beta=2.667$ 两版参数并存的问题，最终按课上 $\lambda=1.5$ 的约定统一修正。体会是：文档化的契约和可复现的脚本比口头约定可靠；及时同步进度、保留计算依据，能显著减少返工。
+
+% ======================================================================
+\section{参考文献}
+% ======================================================================
+
+% 抑制 thebibliography 自带的重复标题，保留本章编号标题
+\providecommand{\refname}{}
+\providecommand{\bibname}{}
+\renewcommand{\refname}{}
+\renewcommand{\bibname}{}
+\input{refs}
+
+\end{document}

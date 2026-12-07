@@ -1,0 +1,199 @@
+% ======================================================================
+% diagrams.tex — 双闭环直流调速系统 TikZ 矢量结构框图
+% 由 report.tex 以 \input{diagrams.tex} 引入，本文件不含导言区。
+% report.tex 导言区需已加载：
+%   \usepackage{tikz}
+%   \usetikzlibrary{arrows.meta,positioning,calc}
+% 全部图形均为矢量，宽度不超过 \textwidth。
+% ======================================================================
+
+
+% ======================================================================
+% 图 (a)  双闭环直流调速系统原理结构图
+% ======================================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\small, scale=0.95, transform shape,
+    blk/.style={draw, minimum height=1.0cm, align=center, inner sep=2pt},
+    fb/.style={draw, minimum height=0.45cm, minimum width=0.6cm, inner sep=1pt},
+    sum/.style={draw, circle, minimum size=0.6cm, inner sep=0pt},
+    arr/.style={-{Stealth[length=2mm]}}
+  ]
+  % ---------------- 功能块 ----------------
+  \node[blk, minimum width=1.3cm] (giv) at (0.75,0)  {给定\\电位器};
+  \node[sum]                      (s1)  at (2.15,0)  {};
+  \node[blk, minimum width=1.9cm] (asr) at (3.60,0)  {ASR\\转速调节器};
+  \node[sum]                      (s2)  at (5.75,0)  {};
+  \node[blk, minimum width=1.9cm] (acr) at (7.30,0)  {ACR\\电流调节器};
+  \node[blk, minimum width=1.6cm] (gt)  at (9.90,0)  {GT\\触发装置};
+  \node[blk, minimum width=1.6cm] (ur)  at (11.75,0) {UR\\三相全控\\整流桥};
+  \node[fb, minimum height=0.5cm] (ta)  at (13.50,0) {TA};
+  \node[draw, circle, minimum size=1.0cm] (m) at (14.60,0) {$M$};
+  \node[fb] (bet) at (13.50,-1.30) {$\beta$};
+  \node[fb] (tg)  at (14.60,-2.20) {TG};
+  \node[fb] (alp) at (13.20,-2.20) {$\alpha$};
+
+  % ---------------- 比较点 + / − ----------------
+  \node[font=\scriptsize] at ([shift={(-0.12,0.11)}]s1.center) {$+$};
+  \node[font=\scriptsize] at ([shift={(0.10,-0.13)}]s1.center) {$-$};
+  \node[font=\scriptsize] at ([shift={(-0.12,0.11)}]s2.center) {$+$};
+  \node[font=\scriptsize] at ([shift={(0.10,-0.13)}]s2.center) {$-$};
+
+  % ---------------- 主信号通路 ----------------
+  \draw[arr] (giv.east) -- node[above]{$U_n^*$} (s1.west);
+  \draw[arr] (s1.east)  -- (asr.west);
+  \draw[arr] (asr.east) -- node[above]{$U_i^*$} (s2.west);
+  \draw[arr] (s2.east)  -- (acr.west);
+  \draw[arr] (acr.east) -- node[above]{$U_{ct}$} (gt.west);
+  \draw[arr] (gt.east)  -- (ur.west);
+  \draw[arr] (ur.east)  -- node[above]{$U_d$} (ta.west);
+  \draw[arr] (ta.east)  -- (m.west);
+  \draw[arr] (m.east)   -- node[above, yshift=1pt]{$n,\;I_d$} (15.75,0);
+
+  % ---------------- 电流负反馈（TA → β → Ui） ----------------
+  \draw[arr] (ta.south) -- (bet.north);
+  \draw[arr] (bet.west) -- node[above, yshift=1pt]{$U_i$} (5.75,-1.30) -- (s2.south);
+
+  % ---------------- 转速负反馈（M 轴 → TG → α → Un） ----------------
+  \draw (m.south) -- (tg.north);
+  \draw[arr] (tg.west) -- (alp.east);
+  \draw[arr] (alp.west) -- node[above, yshift=1pt]{$U_n$} (2.15,-2.20) -- (s1.south);
+\end{tikzpicture}
+\caption{双闭环直流调速系统原理结构图（ASR 转速调节器，ACR 电流调节器，GT 触发装置，UR 三相全控整流装置，TG 测速发电机，TA 电流互感器，$M$ 直流电动机；$\alpha$ 为转速反馈系数，$\beta$ 为电流反馈系数）}
+\label{fig:principle}
+\end{figure}
+
+
+% ======================================================================
+% 图 (b)  转速单闭环 + 电流截止负反馈原理结构图
+% ======================================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\small, scale=0.95, transform shape,
+    blk/.style={draw, minimum height=1.0cm, align=center, inner sep=2pt},
+    fb/.style={draw, minimum height=0.45cm, minimum width=0.6cm, inner sep=1pt},
+    sum/.style={draw, circle, minimum size=0.6cm, inner sep=0pt},
+    arr/.style={-{Stealth[length=2mm]}}
+  ]
+  % ---------------- 功能块 ----------------
+  \node[sum]                      (s1)  at (1.50,0)  {};
+  \node[blk, minimum width=2.0cm] (asr) at (3.10,0)  {ASR\\转速调节器};
+  \node[blk, minimum width=2.5cm] (gt)  at (5.95,0)  {GT+UR\\触发与整流};
+  \node[fb, minimum height=0.5cm] (ta)  at (7.85,0)  {TA};
+  \node[draw, circle, minimum size=1.0cm] (m) at (9.20,0) {$M$};
+  \node[fb] (bet) at (7.85,-1.30) {$\beta$};
+  \node[blk, minimum width=2.2cm, minimum height=0.7cm] (cut) at (6.15,-1.30) {电流截止};
+  \node[fb] (tg)  at (9.20,-2.60) {TG};
+  \node[fb] (alp) at (7.90,-2.60) {$\alpha$};
+
+  % ---------------- 比较点 + / − ----------------
+  \node[font=\scriptsize] at ([shift={(-0.12,0.11)}]s1.center) {$+$};
+  \node[font=\scriptsize] at ([shift={(0.10,-0.13)}]s1.center) {$-$};
+
+  % ---------------- 主信号通路 ----------------
+  \draw[arr] (0.10,0) -- node[above]{$U_n^*$} (s1.west);
+  \draw[arr] (s1.east)  -- (asr.west);
+  \draw[arr] (asr.east) -- node[above]{$U_{ct}$} (gt.west);
+  \draw[arr] (gt.east)  -- (ta.west);
+  \draw[arr] (ta.east)  -- (m.west);
+  \draw[arr] (m.east)   -- node[above, yshift=1pt]{$n,\;I_d$} (10.40,0);
+
+  % ---------------- 电流截止负反馈（TA → β → 截止环节 → 比较点） ----------------
+  \draw[arr] (ta.south) -- (bet.north);
+  \draw[arr] (bet.west) -- (cut.east);
+  \draw[arr] (cut.west) -- node[above, yshift=1pt]{$U_i$} (1.50,-1.30);
+  \node[font=\scriptsize] at (6.15,-1.95) {$I_d>I_{dcr}$ 时接通};
+
+  % ---------------- 转速负反馈（M 轴 → TG → α → Un） ----------------
+  \draw (m.south) -- (tg.north);
+  \draw[arr] (tg.west) -- (alp.east);
+  \draw[arr] (alp.west) -- node[above, yshift=1pt]{$U_n$} (1.50,-2.60) -- (s1.south);
+
+  % 电流截止反馈与转速反馈在负反馈线上的汇合节点
+  \fill (1.50,-1.30) circle (1.1pt);
+\end{tikzpicture}
+\caption{转速单闭环加电流截止负反馈调速系统原理结构图（ASR 转速调节器，GT 触发装置，UR 整流装置，TG 测速发电机，TA 电流互感器，$M$ 直流电动机；当 $I_d>I_{dcr}$ 时电流截止环节接通，把电流负反馈引入 ASR 输入端，形成下垂特性以限制最大电流）}
+\label{fig:single_principle}
+\end{figure}
+
+
+% ======================================================================
+% 图 (c)  双闭环直流调速系统动态结构图
+% ======================================================================
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\small, scale=0.97, transform shape,
+    ctl/.style={draw, minimum width=1.9cm, minimum height=0.95cm, align=center, inner sep=2pt},
+    plant/.style={draw, minimum width=1.4cm, minimum height=0.95cm, align=center, inner sep=2pt},
+    filt/.style={draw, minimum width=1.3cm, minimum height=0.8cm, align=center, inner sep=2pt},
+    gain/.style={draw, minimum width=0.6cm, minimum height=0.5cm, inner sep=1pt},
+    sum/.style={draw, circle, minimum size=0.6cm, inner sep=0pt},
+    arr/.style={-{Stealth[length=2mm]}}
+  ]
+  % ---------------- 功能块 ----------------
+  \node[sum]   (sn)  at (0.90,0)   {};
+  \node[ctl]   (asr) at (2.40,0)   {$\frac{K_{p,n}(\tau_n s+1)}{\tau_n s}$};
+  \node[sum]   (si)  at (4.40,0)   {};
+  \node[ctl]   (acr) at (5.90,0)   {$\frac{K_{p,i}(\tau_i s+1)}{\tau_i s}$};
+  \node[plant, minimum width=1.3cm] (rect) at (8.25,0)  {$\frac{K_s}{T_s s+1}$};
+  \node[sum]   (se)  at (9.95,0)   {};
+  \node[plant, minimum width=1.4cm] (arm)  at (11.20,0) {$\frac{1/R}{T_l s+1}$};
+  \node[sum]   (st)  at (12.85,0)  {};
+  \node[plant, minimum width=1.4cm] (mech) at (14.10,0) {$\frac{R}{C_e T_m s}$};
+
+  \node[gain] (bet) at (11.20,-1.60) {$\beta$};
+  \node[filt] (foi) at (9.90,-1.60)  {$\frac{1}{T_{oi}s+1}$};
+  \node[gain] (alp) at (13.80,-3.00) {$\alpha$};
+  \node[filt] (fon) at (12.40,-3.00) {$\frac{1}{T_{on}s+1}$};
+  \node[gain] (ce)  at (13.70,1.70)  {$C_e$};
+
+  % ---------------- 比较点 + / − ----------------
+  \node[font=\scriptsize] at ([shift={(-0.12,0.11)}]sn.center) {$+$};
+  \node[font=\scriptsize] at ([shift={(0.10,-0.13)}]sn.center) {$-$};
+  \node[font=\scriptsize] at ([shift={(-0.12,0.11)}]si.center) {$+$};
+  \node[font=\scriptsize] at ([shift={(0.10,-0.13)}]si.center) {$-$};
+  \node[font=\scriptsize] at ([shift={(-0.12,-0.11)}]se.center) {$+$};
+  \node[font=\scriptsize] at ([shift={(0.10,0.13)}]se.center) {$-$};
+  \node[font=\scriptsize] at ([shift={(-0.12,0.11)}]st.center) {$+$};
+  \node[font=\scriptsize] at ([shift={(0.10,-0.13)}]st.center) {$-$};
+
+  % ---------------- 主信号通路 ----------------
+  \draw[arr] (0,0)      -- node[above]{$U_n^*(s)$} (sn.west);
+  \draw[arr] (sn.east)  -- (asr.west);
+  \draw[arr] (asr.east) -- node[above]{$U_i^*$} (si.west);
+  \draw[arr] (si.east)  -- (acr.west);
+  \draw[arr] (acr.east) -- node[above]{$U_{ct}$} (rect.west);
+  \draw[arr] (rect.east) -- node[above]{$U_{d0}$} (se.west);
+  \draw[arr] (se.east)  -- (arm.west);
+  \draw[arr] (arm.east) -- node[above, yshift=1pt]{$I_d$} (st.west);
+  \draw[arr] (st.east)  -- (mech.west);
+  \draw[arr] (mech.east) -- node[above]{$n$} (15.75,0);
+
+  % ---------------- 电流反馈（Id → β → 滤波 → 内环比较点） ----------------
+  \draw[arr] (12.25,0) -- (12.25,-1.60) -- (bet.east);
+  \draw[arr] (bet.west) -- (foi.east);
+  \draw[arr] (foi.west) -- node[above, yshift=1pt]{$U_i$} (4.40,-1.60) -- (si.south);
+
+  % ---------------- 转速反馈（n → α → 滤波 → 外环比较点） ----------------
+  \draw[arr] (15.05,0) -- (15.05,-3.00) -- (alp.east);
+  \draw[arr] (alp.west) -- (fon.east);
+  \draw[arr] (fon.west) -- node[above, yshift=1pt]{$U_n$} (0.90,-3.00) -- (sn.south);
+
+  % ---------------- 负载电流（IdL → 机械比较点） ----------------
+  \draw[arr] (12.85,-2.00) -- node[left]{$I_{dL}$} (st.south);
+
+  % ---------------- 反电动势反馈（n → Ce → E → 比较点） ----------------
+  \draw[arr] (15.05,0) -- (15.05,1.70) -- (ce.east);
+  \draw[arr] (ce.west) -- node[above]{$E$} (9.95,1.70) -- (se.north);
+
+  % 引出节点
+  \fill (12.25,0) circle (1.1pt);
+  \fill (15.05,0) circle (1.1pt);
+\end{tikzpicture}
+\caption{双闭环直流调速系统动态结构图（$U_n^*$ 转速给定电压，$U_i^*$ 电流给定电压，$U_{ct}$ 控制电压，$U_{d0}$ 整流输出电压，$E$ 反电动势，$I_d$ 电枢电流，$I_{dL}$ 负载电流；$T_{oi}$、$T_{on}$ 分别为电流、转速反馈滤波时间常数，机械环节 $\frac{R}{C_eT_ms}$ 中已含积分 $1/s$）}
+\label{fig:dynamic}
+\end{figure}
+
